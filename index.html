@@ -8,9 +8,79 @@
   <link rel="manifest" href="./manifest.webmanifest" />
   <link rel="stylesheet" href="./styles.css" />
   <title>COMBOIO — ABASTECIMENTO MOVEL</title>
+  <style>
+    .recent-head.recent-head-4,
+    .recent-item.recent-item-4 {
+      grid-template-columns: minmax(0, 0.95fr) 1fr 0.75fr 0.95fr;
+    }
+
+    .sync-badge {
+      display: inline-block;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 700;
+      line-height: 1.4;
+      white-space: nowrap;
+    }
+
+    .sync-badge.pending {
+      background: #fff4e5;
+      color: #9a5b00;
+    }
+
+    .sync-badge.synced {
+      background: #e8f7ef;
+      color: #127446;
+    }
+
+    .sync-badge.failed {
+      background: #fdecec;
+      color: #b42318;
+    }
+
+    .failed-list {
+      margin: 0;
+      padding: 0;
+      list-style: none;
+    }
+
+    .failed-item {
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+      padding: 12px 0;
+      border-top: 1px solid #e1e7ee;
+    }
+
+    .failed-item:first-child {
+      border-top: none;
+      padding-top: 0;
+    }
+
+    .failed-item-main {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+
+    .failed-item-main strong {
+      font-size: 14px;
+    }
+
+    .failed-error {
+      color: #b42318;
+      word-break: break-word;
+    }
+
+    .failed-item .btn-secondary {
+      align-self: flex-start;
+    }
+  </style>
   <script>
     if ("serviceWorker" in navigator) {
-      navigator.serviceWorker.register("./sw.js?v=2", { updateViaCache: "none" });
+      navigator.serviceWorker.register("./sw.js?v=3", { updateViaCache: "none" });
     }
   </script>
 </head>
@@ -89,30 +159,36 @@
         </div>
       </div>
 
-      <button type="submit">Registrar abastecimento</button>
+      <button id="submit-btn" type="submit">Registrar abastecimento</button>
     </form>
   </section>
 
   <section class="card">
     <h2>Ultimos 5 abastecimentos</h2>
     <div class="recent-table" role="table">
-      <div class="recent-row recent-head" role="row">
+      <div class="recent-row recent-head recent-head-4" role="row">
         <span role="columnheader">Ordem</span>
         <span role="columnheader">Frota</span>
         <span role="columnheader">Litros</span>
+        <span role="columnheader">Status</span>
       </div>
       <ul id="recent-list" class="recent-body"></ul>
     </div>
   </section>
 
+  <section id="failed-section" class="card" hidden>
+    <h2>Lancamentos com erro</h2>
+    <ul id="failed-list" class="failed-list"></ul>
+  </section>
+
   <section class="card informe-card">
     <h2>Registros e alteracoes</h2>
     <p class="subtitle informe-text">
-      Lancamentos definitivos. Correcoes somente via banco de dados pela gestao.
+      O numero COM- e gerado pelo banco apos sincronizar. Correcoes somente via banco de dados pela gestao.
     </p>
   </section>
 </main>
-<script src="./config.js?v=2"></script>
-<script src="./app.js?v=2"></script>
+<script src="./config.js?v=3"></script>
+<script src="./app.js?v=3"></script>
 </body>
 </html>

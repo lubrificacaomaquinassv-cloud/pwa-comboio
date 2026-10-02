@@ -1,6 +1,6 @@
-const CACHE_NAME = "comboio-v2-v2";
+const CACHE_NAME = "comboio-v2-v3";
 /** Bump with index.html + app.js SW_URL when changing offline shell. */
-const ASSET_VER = "2";
+const ASSET_VER = "3";
 const APP_SHELL = [
   "./",
   "./index.html",
