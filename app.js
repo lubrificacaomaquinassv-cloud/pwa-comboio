@@ -205,37 +205,96 @@ async function refreshOrderPreview() {
   }
 }
 
+async function fetchRowByClientId(clientId) {
+  try {
+    const response = await fetch(
+      `${SB_URL}/rest/v1/comboio_v2?client_id=eq.${encodeURIComponent(clientId)}&select=id,order_number,client_id&limit=1`,
+      {
+        headers: {
+          apikey: SB_KEY,
+          Authorization: `Bearer ${SB_KEY}`,
+        },
+      }
+    );
+    if (!response.ok) return null;
+    const rows = await response.json();
+    return rows[0] || null;
+  } catch (error) {
+    console.warn("Consulta client_id falhou:", error);
+    return null;
+  }
+}
+
+async function postComboioV2(record, prefer, useUpsert) {
+  const query = useUpsert ? "?on_conflict=client_id" : "";
+  return fetch(`${SB_URL}/rest/v1/comboio_v2${query}`, {
+    method: "POST",
+    headers: {
+      ...SB_HEADERS,
+      Prefer: prefer,
+    },
+    body: JSON.stringify(buildPayload(record)),
+  });
+}
+
+async function readPostResponse(response) {
+  if (response.ok || response.status === 201) {
+    let rows = [];
+    try {
+      rows = await response.json();
+    } catch (_) {
+      rows = [];
+    }
+    return { ok: true, row: rows[0] || null };
+  }
+
+  let body = "";
+  try {
+    body = await response.text();
+  } catch (_) {}
+
+  return {
+    ok: false,
+    fatal: response.status >= 400 && response.status < 500,
+    error: `HTTP ${response.status}: ${body}`,
+  };
+}
+
+function isConflictMissingError(errorText) {
+  return String(errorText || "").includes("42P10");
+}
+
+function isDuplicateKeyError(errorText) {
+  return String(errorText || "").includes("23505");
+}
+
 async function syncToSupabase(record) {
   try {
-    const response = await fetch(`${SB_URL}/rest/v1/comboio_v2?on_conflict=client_id`, {
-      method: "POST",
-      headers: {
-        ...SB_HEADERS,
-        Prefer: "resolution=merge-duplicates,return=representation",
-      },
-      body: JSON.stringify(buildPayload(record)),
-    });
+    const upsertResponse = await postComboioV2(
+      record,
+      "resolution=merge-duplicates,return=representation",
+      true
+    );
+    let result = await readPostResponse(upsertResponse);
+    if (result.ok) return result;
 
-    if (response.ok || response.status === 201) {
-      let rows = [];
-      try {
-        rows = await response.json();
-      } catch (_) {
-        rows = [];
-      }
-      return { ok: true, row: rows[0] || null };
+    if (!result.fatal || !isConflictMissingError(result.error)) {
+      return result;
     }
 
-    let body = "";
-    try {
-      body = await response.text();
-    } catch (_) {}
+    const existing = await fetchRowByClientId(record.id);
+    if (existing) return { ok: true, row: existing };
 
-    return {
-      ok: false,
-      fatal: response.status >= 400 && response.status < 500,
-      error: `HTTP ${response.status}: ${body}`,
-    };
+    const insertResponse = await postComboioV2(record, "return=representation", false);
+    result = await readPostResponse(insertResponse);
+    if (result.ok) return result;
+
+    if (isDuplicateKeyError(result.error)) {
+      const again = await fetchRowByClientId(record.id);
+      if (again) return { ok: true, row: again };
+    }
+
+    return result;
   } catch (error) {
     console.error("Sync error:", error);
     return { ok: false, fatal: false, error: String(error) };
@@ -451,7 +510,7 @@ if (failedList) {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
-      const registration = await navigator.serviceWorker.register("./sw.js?v=3", {
+      const registration = await navigator.serviceWorker.register("./sw.js?v=4", {
         updateViaCache: "none",
       });
       registration.update();
