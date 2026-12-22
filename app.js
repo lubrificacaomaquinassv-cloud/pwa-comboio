@@ -607,31 +607,12 @@ async function doLogin(matricula, senha) {
     },
     body: JSON.stringify({ p_matricula: typed, p_senha: String(senha) }),
   });
-  if (rpc.ok) {
-    const rows = await rpc.json();
-    const colaborador = Array.isArray(rows) ? rows[0] : rows;
-    if (!colaborador || !colaborador.id_colaborador) throw new Error("Matrícula ou senha incorreta");
-    const user = {
-      id_colaborador: colaborador.id_colaborador,
-      matricula_rh: typed,
-      nome: colaborador.nome,
-      funcao: colaborador.funcao,
-    };
-    setAuthSession(user);
-    return user;
-  }
-
-  if (typeof bcrypt === "undefined") {
+  if (!rpc.ok) {
     throw new Error("Não foi possível validar o login. Tente novamente com internet.");
   }
-  const id = resolveLoginId(typed);
-  const colaborador = await supabaseSingle(
-    `dim_colaborador?select=id_colaborador,nome,funcao,senha_hash&id_colaborador=eq.${encodeURIComponent(id)}&ativo=eq.true`
-  );
-  if (!colaborador) throw new Error("Matrícula não encontrada ou inativa");
-  if (!colaborador.senha_hash) throw new Error("Senha não configurada para este usuário. Contate o administrador.");
-  const valid = bcrypt.verify(String(senha), colaborador.senha_hash);
-  if (!valid) throw new Error("Senha incorreta");
+  const rows = await rpc.json();
+  const colaborador = Array.isArray(rows) ? rows[0] : rows;
+  if (!colaborador || !colaborador.id_colaborador) throw new Error("Matrícula ou senha incorreta");
   const user = {
     id_colaborador: colaborador.id_colaborador,
     matricula_rh: typed,
@@ -820,12 +801,12 @@ document.getElementById("btn-sync-now")?.addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
-      const reg = await navigator.serviceWorker.register("./sw.js?v=31", { updateViaCache: "none" });
+      const reg = await navigator.serviceWorker.register("./sw.js?v=32", { updateViaCache: "none" });
       reg.update();
       if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (sessionStorage.getItem("sw-refreshed-v31")) return;
-        sessionStorage.setItem("sw-refreshed-v31", "1");
+        if (sessionStorage.getItem("sw-refreshed-v32")) return;
+        sessionStorage.setItem("sw-refreshed-v32", "1");
         location.reload();
       });
     } catch (error) {
