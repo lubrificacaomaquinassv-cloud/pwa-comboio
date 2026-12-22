@@ -1,14 +1,16 @@
-const CACHE_NAME = "comboio-v2-v4";
+const CACHE_NAME = "comboio-v2-v30";
 /** Bump with index.html + app.js SW_URL when changing offline shell. */
-const ASSET_VER = "4";
+const ASSET_VER = "30";
 const APP_SHELL = [
   "./",
   "./index.html",
   `./config.js?v=${ASSET_VER}`,
-  "./styles.css",
+  `./styles.css?v=${ASSET_VER}`,
   `./app.js?v=${ASSET_VER}`,
   "./manifest.webmanifest",
   "./logo_sv.png",
+  "./assets/logo_sv.png",
+  "./reenviar-pendentes.html",
 ];
 
 self.addEventListener("install", (event) => {
