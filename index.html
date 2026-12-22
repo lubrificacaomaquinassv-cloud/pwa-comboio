@@ -6,7 +6,7 @@
   <meta name="theme-color" content="#0b1b2b" />
   <meta name="description" content="PWA Comboio - Carga, abastecimento e devolução de combustível" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css?v=32" />
+  <link rel="stylesheet" href="./styles.css?v=34" />
   <title>COMBOIO - Controle de Abastecimento</title>
 </head>
 <body>
@@ -77,8 +77,8 @@
         <section id="carga-section" class="card hidden">
           <h2 id="carga-heading">Comboio — Carga recebida do posto</h2>
           <p class="subtitle">
-            Lance os litros recebidos na transferência. O saldo do tanque sobe uma única vez,
-            mesmo se o posto também registrar a mesma carga.
+            Lance os litros recebidos na transferência. O saldo do tanque soma o saldo anterior
+            do painel com esta entrada. A régua é só conferência e pode ficar em branco.
           </p>
           <form id="carga-form" class="form-stack">
             <div class="form-section">
@@ -93,8 +93,8 @@
                   <input id="cargaLiters" name="cargaLiters" type="number" step="0.1" min="0.1" required />
                 </label>
                 <label>
-                  Saldo da régua antes da carga (L)
-                  <input id="cargaRem" name="cargaRem" type="number" step="0.1" min="0" placeholder="Ex.: 10" />
+                  Régua antes da carga (L, opcional)
+                  <input id="cargaRem" name="cargaRem" type="number" step="0.1" min="0" placeholder="Conferência, pode ficar em branco" />
                 </label>
               </div>
             </div>
@@ -131,7 +131,7 @@
                 </label>
                 <label>
                   Placa/Frota/Equipamento
-                  <input id="receiptVehicle" name="receiptVehicle" required placeholder="Ex.: PATROLA-07 ou ABC1D23" />
+                  <input id="receiptVehicle" name="receiptVehicle" required placeholder="Ex.: 3396" />
                 </label>
                 <label class="field-span-full">
                   Operador/Motorista
@@ -140,72 +140,46 @@
               </div>
             </div>
             <div class="form-section">
-              <p class="form-section-kicker">Combustível recebido</p>
+              <p class="form-section-kicker">Horímetro</p>
+              <div class="form-grid">
+                <label class="field-span-full">
+                  Horímetro
+                  <input id="receiptHourmeter" name="receiptHourmeter" required placeholder="Ex.: 4154" inputmode="decimal" />
+                </label>
+              </div>
+            </div>
+            <div class="form-section">
+              <p class="form-section-kicker">Combustível</p>
               <div class="form-grid">
                 <label>
-                  Combustível recebido
+                  Combustível
                   <select id="receiptFuelType" name="receiptFuelType" required>
                     <option value="">Selecione</option>
                   </select>
                 </label>
                 <label>
-                  Litros recebidos
+                  Litros
                   <input id="receiptLiters" name="receiptLiters" type="number" step="0.1" min="0.1" required />
                 </label>
               </div>
             </div>
             <div class="form-section">
-              <p class="form-section-kicker">Local e serviço</p>
+              <p class="form-section-kicker">Local e frente</p>
               <div class="form-grid">
                 <label>
-                  Local (Retiro)
-                  <input id="receiptLocation" name="receiptLocation" placeholder="Ex.: Retiro Norte" required />
+                  Local
+                  <input id="receiptLocation" name="receiptLocation" placeholder="Ex.: Água Branca" required />
                 </label>
                 <label>
-                  Tipo de trabalho executado
-                  <input id="receiptWorkType" name="receiptWorkType" placeholder="Ex.: terraplenagem" required />
+                  Frente de trabalho
+                  <input id="receiptWorkFront" name="receiptWorkFront" placeholder="Ex.: terraplanagem" required />
+                </label>
+                <label class="field-span-full">
+                  Observação (opcional)
+                  <textarea id="receiptObservation" name="receiptObservation" rows="2" placeholder="Opcional"></textarea>
                 </label>
               </div>
             </div>
-            <div class="form-section">
-              <fieldset class="group-fieldset group-fieldset-flush">
-                <legend>Lubrificação (troca de óleo e/ou filtro)</legend>
-                <label class="checkbox-line">
-                  <input type="checkbox" name="lubeActions" value="preventiva" /> Preventiva
-                </label>
-                <label class="checkbox-line">
-                  <input type="checkbox" name="lubeActions" value="corretiva" /> Corretiva
-                </label>
-                <label class="checkbox-line">
-                  <input type="checkbox" name="lubeActions" value="completar_nivel" /> Completar nível
-                </label>
-              </fieldset>
-            </div>
-            <div class="form-section">
-              <p class="form-section-kicker">Óleo e filtro (opcional)</p>
-              <div class="form-grid">
-                <label>
-                  Tipo de óleo — linha 1
-                  <input id="lubeOilType1" name="lubeOilType1" placeholder="Ex.: 15W40 API CI-4" />
-                </label>
-                <label>
-                  Tipo de óleo — linha 2
-                  <input id="lubeOilType2" name="lubeOilType2" placeholder="Opcional — segundo produto" />
-                </label>
-                <label>
-                  Tipo de filtro — linha 1
-                  <input id="lubeFilterType1" name="lubeFilterType1" placeholder="Ex.: Filtro de óleo X123" />
-                </label>
-                <label>
-                  Tipo de filtro — linha 2
-                  <input id="lubeFilterType2" name="lubeFilterType2" placeholder="Opcional — segundo filtro" />
-                </label>
-              </div>
-            </div>
-            <label id="lube-observation-wrap" class="lube-observation-block hidden">
-              Observação (obrigatória para corretiva/completar nível)
-              <textarea id="lubeObservation" name="lubeObservation" rows="3" placeholder="Descreva o motivo"></textarea>
-            </label>
             <button type="submit">Registrar abastecimento no comboio</button>
           </form>
         </section>
@@ -282,7 +256,7 @@
     </div>
   </main>
 
-  <script src="./config.js?v=32"></script>
-  <script src="./app.js?v=32"></script>
+  <script src="./config.js?v=34"></script>
+  <script src="./app.js?v=34"></script>
 </body>
 </html>
