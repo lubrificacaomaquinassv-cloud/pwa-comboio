@@ -820,12 +820,12 @@ document.getElementById("btn-sync-now")?.addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
-      const reg = await navigator.serviceWorker.register("./sw.js?v=30", { updateViaCache: "none" });
+      const reg = await navigator.serviceWorker.register("./sw.js?v=31", { updateViaCache: "none" });
       reg.update();
       if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (sessionStorage.getItem("sw-refreshed-v30")) return;
-        sessionStorage.setItem("sw-refreshed-v30", "1");
+        if (sessionStorage.getItem("sw-refreshed-v31")) return;
+        sessionStorage.setItem("sw-refreshed-v31", "1");
         location.reload();
       });
     } catch (error) {
