@@ -44,8 +44,6 @@ const receiptFuelTypeSelect = document.getElementById("receiptFuelType");
 const fuelSettingsForm = document.getElementById("fuel-settings-form");
 const newFuelOptionInput = document.getElementById("new-fuel-option");
 const fuelOptionsList = document.getElementById("fuel-options-list");
-const lubeObservationWrap = document.getElementById("lube-observation-wrap");
-const lubeObservationInput = document.getElementById("lubeObservation");
 const comboioModeCargaBtn = document.getElementById("comboio-mode-carga");
 const comboioModeRecebBtn = document.getElementById("comboio-mode-receb");
 const comboioModeDevolBtn = document.getElementById("comboio-mode-devol");
@@ -145,14 +143,6 @@ function updateOrderPreview() {
   }
 }
 
-function toggleLubeObservationField() {
-  const actions = [...receiptForm.querySelectorAll('input[name="lubeActions"]:checked')].map((n) => n.value);
-  const requiresObservation = actions.includes("corretiva") || actions.includes("completar_nivel");
-  lubeObservationWrap.classList.toggle("hidden", !requiresObservation);
-  lubeObservationInput.required = requiresObservation;
-  if (!requiresObservation) lubeObservationInput.value = "";
-}
-
 function makeId() {
   if (typeof crypto !== "undefined" && typeof crypto.randomUUID === "function") return crypto.randomUUID();
   return `${Date.now()}-${Math.floor(Math.random() * 1e6)}`;
@@ -240,17 +230,10 @@ async function syncRecebimentoSupabase(payload) {
     fuel_type: payload.fuelType,
     liters: Number(payload.liters),
     location: payload.location,
-    work_type: payload.workType,
+    work_front: payload.workFront || payload.workType || null,
     hourmeter: payload.hourmeter || null,
-    work_front: payload.workFront || null,
-    lubrication_actions: payload.lubrication?.actions || [],
-    lubrication_oil_1: payload.lubrication?.oilLine1 || null,
-    lubrication_oil_2: payload.lubrication?.oilLine2 || null,
-    lubrication_filter_1: payload.lubrication?.filterLine1 || null,
-    lubrication_filter_2: payload.lubrication?.filterLine2 || null,
-    lubrication_observation: payload.lubrication?.observation || null,
+    observation: payload.observation || null,
     created_at: createdAt,
-    source: "comboio",
   };
   const response = await fetch(`${SUPABASE_URL}/rest/v1/comboio_v2`, {
     method: "POST",
@@ -641,14 +624,9 @@ receiptForm.addEventListener("submit", (event) => {
   const formData = new FormData(receiptForm);
   const fuelType = String(formData.get("receiptFuelType") || "").trim().toUpperCase();
   if (!RECEIPT_FUEL_OPTIONS.includes(fuelType)) return;
-  const lubeActions = formData.getAll("lubeActions");
-  const requiresObservation = lubeActions.includes("corretiva") || lubeActions.includes("completar_nivel");
-  const lubeObservation = String(formData.get("lubeObservation") || "").trim();
-  if (requiresObservation && !lubeObservation) return;
-  const oilLine1 = String(formData.get("lubeOilType1") || "").trim();
-  const oilLine2 = String(formData.get("lubeOilType2") || "").trim();
-  const filterLine1 = String(formData.get("lubeFilterType1") || "").trim();
-  const filterLine2 = String(formData.get("lubeFilterType2") || "").trim();
+  const hourmeter = String(formData.get("receiptHourmeter") || "").trim();
+  const workFront = String(formData.get("receiptWorkFront") || "").trim();
+  if (!hourmeter || !workFront) return;
   const orderNumber = assignNextOrderNumber();
   const vehicle = String(formData.get("receiptVehicle") || "").trim();
   const operatorDriverComboio = String(formData.get("receiptOperatorDriver") || "").trim();
@@ -660,15 +638,9 @@ receiptForm.addEventListener("submit", (event) => {
     fuelType,
     liters: Number(formData.get("receiptLiters")).toFixed(1),
     location: String(formData.get("receiptLocation") || "").trim(),
-    workType: String(formData.get("receiptWorkType") || "").trim(),
-    lubrication: {
-      actions: lubeActions,
-      oilLine1,
-      oilLine2,
-      filterLine1,
-      filterLine2,
-      observation: lubeObservation,
-    },
+    workFront,
+    hourmeter,
+    observation: String(formData.get("receiptObservation") || "").trim(),
     source: "comboio",
     createdAt: toIsoFromDateTimeLocal(String(formData.get("receiptDateTime") || "")),
     kind: "recebimento",
@@ -679,7 +651,6 @@ receiptForm.addEventListener("submit", (event) => {
   enqueueSyncEvent("recebimento", receipt);
   receiptForm.reset();
   receiptDateTimeInput.value = getNowLocalDateTimeInputValue();
-  toggleLubeObservationField();
   updateOrderPreview();
   fillFuelSelects();
   renderFuelOptionsSettings();
@@ -785,8 +756,6 @@ logoutBtn?.addEventListener("click", doLogout);
 comboioModeCargaBtn?.addEventListener("click", () => setComboioMode(COMBOIO_MODE_CARGA));
 comboioModeRecebBtn?.addEventListener("click", () => setComboioMode(COMBOIO_MODE_RECEB));
 comboioModeDevolBtn?.addEventListener("click", () => setComboioMode(COMBOIO_MODE_DEVOL));
-receiptForm.querySelectorAll('input[name="lubeActions"]').forEach((cb) => cb.addEventListener("change", toggleLubeObservationField));
-
 window.addEventListener("online", updateConnectionStatus);
 window.addEventListener("offline", updateConnectionStatus);
 window.addEventListener("online", processPendingSyncEvents);
@@ -801,12 +770,12 @@ document.getElementById("btn-sync-now")?.addEventListener("click", async () => {
 if ("serviceWorker" in navigator) {
   window.addEventListener("load", async () => {
     try {
-      const reg = await navigator.serviceWorker.register("./sw.js?v=32", { updateViaCache: "none" });
+      const reg = await navigator.serviceWorker.register("./sw.js?v=34", { updateViaCache: "none" });
       reg.update();
       if (reg.waiting) reg.waiting.postMessage({ type: "SKIP_WAITING" });
       navigator.serviceWorker.addEventListener("controllerchange", () => {
-        if (sessionStorage.getItem("sw-refreshed-v32")) return;
-        sessionStorage.setItem("sw-refreshed-v32", "1");
+        if (sessionStorage.getItem("sw-refreshed-v34")) return;
+        sessionStorage.setItem("sw-refreshed-v34", "1");
         location.reload();
       });
     } catch (error) {
@@ -820,7 +789,6 @@ if ("serviceWorker" in navigator) {
   renderFuelOptionsSettings();
   setComboioMode(COMBOIO_MODE_RECEB);
   setDefaultDateTimes();
-  toggleLubeObservationField();
   updateConnectionStatus();
   updateDbSyncStatus();
   processPendingSyncEvents();
