@@ -4,247 +4,286 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <meta name="theme-color" content="#0b1b2b" />
-  <meta name="description" content="PWA Comboio - Recebimento e devolução de combustível no campo" />
+  <meta name="description" content="PWA Comboio - Carga, abastecimento e devolução de combustível" />
   <link rel="manifest" href="./manifest.webmanifest" />
-  <link rel="stylesheet" href="./styles.css" />
+  <link rel="stylesheet" href="./styles.css?v=30" />
   <title>COMBOIO - Controle de Abastecimento</title>
-  <!-- bcryptjs para verificação de senha -->
   <script src="https://cdn.jsdelivr.net/npm/bcryptjs@2.4.3/dist/bcrypt.min.js"></script>
 </head>
 <body>
-  <!-- TELA DE LOGIN -->
-  <section id="login-screen" class="card gate-screen" aria-labelledby="login-heading">
-    <div class="brand">
-      <img src="./assets/logo_sv.png" alt="Logo da empresa" class="brand-logo" />
-      <h1 id="login-heading">COMBOIO - Acesso Restrito</h1>
-    </div>
-    <p class="subtitle">Informe sua matrícula e senha</p>
-    <form id="login-form" class="form-stack">
-      <div class="form-section">
-        <label>
-          Matrícula (ex.: COL-008)
-          <input id="login-matricula" name="matricula" type="text" required autocomplete="username" placeholder="COL-008" />
-        </label>
-        <label>
-          Senha
-          <input id="login-senha" name="senha" type="password" required autocomplete="current-password" placeholder="••••••••" />
-        </label>
-      </div>
-      <button type="submit" id="login-btn">Entrar</button>
-      <p id="login-error" class="subtitle" style="color:#c0392b;display:none;text-align:center"></p>
-    </form>
-  </section>
-
-  <!-- APP COMBOIO (escondido até login) -->
-  <div id="app-screen" class="hidden">
-    <header class="header">
-      <div class="brand brand-app">
-        <img src="./assets/logo_sv.png" alt="Logo da empresa" class="brand-logo" />
-        <div class="brand-text-stack">
-          <p class="app-brand-kicker">Comboio · Controle de abastecimento offline</p>
-          <h1 id="app-workflow-heading" class="app-workflow-heading" aria-live="polite">Comboio</h1>
-          <p id="app-workflow-sub" class="subtitle app-workflow-subline">Recebimento e devolução de combustível no campo</p>
+  <main class="container">
+    <section id="login-screen" class="card login-screen" aria-labelledby="login-heading">
+      <div class="brand login-brand">
+        <img src="./assets/logo_sv.png" alt="Logo Santa Vergínia" class="brand-logo login-logo" />
+        <div>
+          <h1 id="login-heading">COMBOIO - Acesso Restrito</h1>
+          <p class="subtitle">Fazenda Santa Vergínia</p>
         </div>
       </div>
-      <p id="connection-status" class="connection-status" aria-live="polite"></p>
-      <p id="db-sync-status" class="connection-status" aria-live="polite"></p>
-      <div class="sync-actions">
-        <button type="button" id="btn-sync-now" class="btn-secondary">Reenviar pendentes agora</button>
-        <a class="sync-rescue-link" href="./reenviar-pendentes.html" target="_blank" rel="noopener">Recuperação (colar JSON)</a>
-        <button type="button" id="btn-logout" class="btn-secondary" style="margin-left:8px">Sair</button>
-      </div>
-    </header>
-
-    <section class="card area-banner" aria-label="Area ativa">
-      <div class="area-banner-text">
-        <span class="area-banner-kicker">Tela ativa</span>
-        <p id="area-label" class="area-label" aria-live="polite">Comboio - Recebimento e devolução</p>
-      </div>
+      <p class="subtitle">Informe a matrícula do RH e a senha</p>
+      <form id="login-form" class="form-stack">
+        <div class="form-section">
+          <label>
+            Matrícula RH
+            <input id="login-matricula" name="matricula" type="text" required autocomplete="username" placeholder="Ex.: 509" inputmode="numeric" />
+          </label>
+          <label>
+            Senha
+            <input id="login-senha" name="senha" type="password" required autocomplete="current-password" placeholder="Matrícula RH" />
+          </label>
+        </div>
+        <button type="submit" id="login-btn">Entrar</button>
+        <p id="login-error" class="login-error" hidden></p>
+      </form>
     </section>
 
-    <!-- WORKSPACE COMBOIO -->
-    <div id="workspace-comboio" class="workspace" role="region" aria-labelledby="comboio-heading">
-      
-      <!-- TOGGLE RECEBIMENTO / DEVOLUÇÃO -->
-      <section class="card" style="margin-bottom:16px">
-        <div class="mode-switch" role="group" aria-label="Recebimento ou devolução" id="comboio-mode-switch">
-          <button type="button" id="comboio-mode-receb" class="mode-btn active">Recebimento (Posto → Comboio)</button>
-          <button type="button" id="comboio-mode-devol" class="mode-btn">Devolução (Comboio → Posto)</button>
+    <div id="app-screen" class="hidden">
+      <header class="header">
+        <div class="brand brand-app">
+          <img src="./assets/logo_sv.png" alt="Logo Santa Vergínia" class="brand-logo" />
+          <div class="brand-text-stack">
+            <p class="app-brand-kicker">Comboio · Controle de abastecimento offline</p>
+            <h1 id="app-workflow-heading" class="app-workflow-heading" aria-live="polite">Comboio</h1>
+            <p id="app-workflow-sub" class="subtitle app-workflow-subline">Carga do posto, abastecimento no campo e devolução</p>
+          </div>
+        </div>
+        <p id="connection-status" class="connection-status" aria-live="polite"></p>
+        <p id="db-sync-status" class="connection-status" aria-live="polite"></p>
+        <div class="sync-actions">
+          <button type="button" id="btn-sync-now" class="btn-secondary">Reenviar pendentes agora</button>
+          <a class="sync-rescue-link" href="./reenviar-pendentes.html" target="_blank" rel="noopener">Recuperação (colar JSON)</a>
+          <button type="button" id="btn-logout" class="btn-secondary">Sair</button>
+        </div>
+      </header>
+
+      <section class="card area-banner" aria-label="Area ativa">
+        <div class="area-banner-text">
+          <span class="area-banner-kicker">Tela ativa</span>
+          <p id="area-label" class="area-label" aria-live="polite">Comboio</p>
         </div>
       </section>
 
-      <!-- RECEBIMENTO NO COMBOIO -->
-      <section id="comboio-section" class="card">
-        <h2 id="comboio-heading">Comboio — Recebimento no Campo</h2>
-        <p class="subtitle">
-          Número de ordem é gerado ao salvar (ex.: COM-00001). Para outra atividade, abra novo lançamento.
-        </p>
-        <p id="next-order-preview" class="connection-status online" aria-live="polite"></p>
-        <form id="receipt-form" class="form-stack">
-          <div class="form-section">
-            <p class="form-section-kicker">Quando e frota</p>
-            <div class="form-grid">
-              <label>
-                Data e hora
-                <input id="receiptDateTime" name="receiptDateTime" type="datetime-local" required />
-              </label>
-              <label>
-                Placa/Frota/Equipamento
-                <input id="receiptVehicle" name="receiptVehicle" required placeholder="Ex.: PATROLA-07 ou ABC1D23" />
-              </label>
-              <label class="field-span-full">
-                Operador/Motorista
-                <input id="receiptOperatorDriver" name="receiptOperatorDriver" placeholder="Ex.: João Silva" required />
-              </label>
-            </div>
+      <div id="workspace-comboio" class="workspace" role="region" aria-labelledby="comboio-heading">
+        <section class="card mode-card">
+          <div class="mode-switch" role="group" aria-label="Tipo de lançamento" id="comboio-mode-switch">
+            <button type="button" id="comboio-mode-carga" class="mode-btn">Carga do posto</button>
+            <button type="button" id="comboio-mode-receb" class="mode-btn active">Abastecimento no campo</button>
+            <button type="button" id="comboio-mode-devol" class="mode-btn">Devolução ao posto</button>
           </div>
-          <div class="form-section">
-            <p class="form-section-kicker">Combustível recebido</p>
-            <div class="form-grid">
-              <label>
-                Combustível recebido
-                <select id="receiptFuelType" name="receiptFuelType" required>
-                  <option value="">Selecione</option>
-                </select>
-              </label>
-              <label>
-                Litros recebidos
-                <input id="receiptLiters" name="receiptLiters" type="number" step="0.1" min="0.1" required />
-              </label>
-            </div>
-          </div>
-          <div class="form-section">
-            <p class="form-section-kicker">Local e serviço</p>
-            <div class="form-grid">
-              <label>
-                Local (Retiro)
-                <input id="receiptLocation" name="receiptLocation" placeholder="Ex.: Retiro Norte" required />
-              </label>
-              <label>
-                Tipo de trabalho executado
-                <input id="receiptWorkType" name="receiptWorkType" placeholder="Ex.: terraplenagem" required />
-              </label>
-            </div>
-          </div>
-          <div class="form-section">
-            <fieldset class="group-fieldset group-fieldset-flush">
-              <legend>Lubrificação (troca de óleo e/ou filtro)</legend>
-              <label class="checkbox-line">
-                <input type="checkbox" name="lubeActions" value="preventiva" /> Preventiva
-              </label>
-              <label class="checkbox-line">
-                <input type="checkbox" name="lubeActions" value="corretiva" /> Corretiva
-              </label>
-              <label class="checkbox-line">
-                <input type="checkbox" name="lubeActions" value="completar_nivel" /> Completar nível
-              </label>
-            </fieldset>
-          </div>
-          <div class="form-section">
-            <p class="form-section-kicker">Óleo e filtro (opcional)</p>
-            <div class="form-grid">
-              <label>
-                Tipo de óleo — linha 1
-                <input id="lubeOilType1" name="lubeOilType1" placeholder="Ex.: 15W40 API CI-4" />
-              </label>
-              <label>
-                Tipo de óleo — linha 2
-                <input id="lubeOilType2" name="lubeOilType2" placeholder="Opcional — segundo produto" />
-              </label>
-              <label>
-                Tipo de filtro — linha 1
-                <input id="lubeFilterType1" name="lubeFilterType1" placeholder="Ex.: Filtro de óleo X123" />
-              </label>
-              <label>
-                Tipo de filtro — linha 2
-                <input id="lubeFilterType2" name="lubeFilterType2" placeholder="Opcional — segundo filtro" />
-              </label>
-            </div>
-          </div>
-          <label id="lube-observation-wrap" class="lube-observation-block hidden">
-            Observação (obrigatória para corretiva/completar nível)
-            <textarea id="lubeObservation" name="lubeObservation" rows="3" placeholder="Descreva o motivo"></textarea>
-          </label>
-          <button type="submit">Registrar recebimento no comboio</button>
-        </form>
-      </section>
+          <p id="comboio-mode-hint" class="subtitle field-hint-inline">
+            Abastecimento de frota no campo. A ordem COM- continua sendo gerada ao salvar.
+          </p>
+        </section>
 
-      <!-- DEVOLUÇÃO COMBOIO → POSTO -->
-      <section id="devolucao-section" class="card hidden">
-        <h2 id="devolucao-heading">Comboio — Devolução ao Posto</h2>
-        <p class="subtitle">Registrar retorno de combustível do comboio para o tanque do posto (Diesel S-500).</p>
-        <form id="devolucao-form" class="form-stack">
-          <div class="form-section">
-            <p class="form-section-kicker">Quando e volume</p>
-            <div class="form-grid">
-              <label>
-                Data e hora
-                <input id="devolucaoDateTime" name="devolucaoDateTime" type="datetime-local" required />
-              </label>
-              <label>
-                Litros a devolver
-                <input id="devolucaoLiters" name="devolucaoLiters" type="number" step="0.1" min="0.1" required />
-              </label>
+        <section id="carga-section" class="card hidden">
+          <h2 id="carga-heading">Comboio — Carga recebida do posto</h2>
+          <p class="subtitle">
+            Lance os litros recebidos na transferência. O saldo do tanque sobe uma única vez,
+            mesmo se o posto também registrar a mesma carga.
+          </p>
+          <form id="carga-form" class="form-stack">
+            <div class="form-section">
+              <p class="form-section-kicker">Quando e volume</p>
+              <div class="form-grid">
+                <label>
+                  Data e hora da carga
+                  <input id="cargaDateTime" name="cargaDateTime" type="datetime-local" required />
+                </label>
+                <label>
+                  Litros recebidos
+                  <input id="cargaLiters" name="cargaLiters" type="number" step="0.1" min="0.1" required />
+                </label>
+                <label>
+                  Saldo da régua antes da carga (L)
+                  <input id="cargaRem" name="cargaRem" type="number" step="0.1" min="0" placeholder="Ex.: 10" />
+                </label>
+              </div>
             </div>
-          </div>
-          <div class="form-section">
-            <p class="form-section-kicker">Responsável</p>
-            <div class="form-grid">
-              <label class="field-span-full">
-                Operador / responsável
-                <input id="devolucaoOperator" name="devolucaoOperator" placeholder="Nome do comboista" required />
-              </label>
-              <label class="field-span-full">
-                Observação (opcional)
-                <textarea id="devolucaoObs" name="devolucaoObs" rows="2" placeholder="Ex.: ajuste régua, sobra de turno"></textarea>
-              </label>
+            <div class="form-section">
+              <p class="form-section-kicker">Responsável</p>
+              <div class="form-grid">
+                <label class="field-span-full">
+                  Operador / comboista
+                  <input id="cargaOperator" name="cargaOperator" placeholder="Nome do comboista" required />
+                </label>
+                <label class="field-span-full">
+                  Observação (opcional)
+                  <textarea id="cargaObs" name="cargaObs" rows="2" placeholder="Ex.: carga de 1.000 L, régua 10 L"></textarea>
+                </label>
+              </div>
             </div>
-          </div>
-          <button type="submit" id="devolucao-submit-btn">Registrar devolução ao posto</button>
-        </form>
-      </section>
+            <button type="submit" id="carga-submit-btn">Registrar carga no tanque</button>
+          </form>
+        </section>
 
-      <!-- ÚLTIMOS SERVIÇOS -->
-      <section id="recent-comboio-section" class="card">
-        <h2>Últimos 10 serviços (comboio)</h2>
-        <div class="recent-table" role="table" aria-label="Últimos serviços no comboio">
-          <div class="recent-row recent-head" role="row">
-            <span role="columnheader">Ordem</span>
-            <span role="columnheader">Placa/Frota</span>
-            <span role="columnheader">Combustível</span>
-            <span role="columnheader">Quantidade</span>
-          </div>
-          <ul id="recent-comboio-list" class="recent-body"></ul>
-        </div>
-      </section>
+        <section id="comboio-section" class="card">
+          <h2 id="comboio-heading">Comboio — Abastecimento no campo</h2>
+          <p class="subtitle">
+            Número de ordem é gerado ao salvar (ex.: COM-00001). Para outra atividade, abra novo lançamento.
+          </p>
+          <p id="next-order-preview" class="connection-status online" aria-live="polite"></p>
+          <form id="receipt-form" class="form-stack">
+            <div class="form-section">
+              <p class="form-section-kicker">Quando e frota</p>
+              <div class="form-grid">
+                <label>
+                  Data e hora
+                  <input id="receiptDateTime" name="receiptDateTime" type="datetime-local" required />
+                </label>
+                <label>
+                  Placa/Frota/Equipamento
+                  <input id="receiptVehicle" name="receiptVehicle" required placeholder="Ex.: PATROLA-07 ou ABC1D23" />
+                </label>
+                <label class="field-span-full">
+                  Operador/Motorista
+                  <input id="receiptOperatorDriver" name="receiptOperatorDriver" placeholder="Ex.: João Silva" required />
+                </label>
+              </div>
+            </div>
+            <div class="form-section">
+              <p class="form-section-kicker">Combustível recebido</p>
+              <div class="form-grid">
+                <label>
+                  Combustível recebido
+                  <select id="receiptFuelType" name="receiptFuelType" required>
+                    <option value="">Selecione</option>
+                  </select>
+                </label>
+                <label>
+                  Litros recebidos
+                  <input id="receiptLiters" name="receiptLiters" type="number" step="0.1" min="0.1" required />
+                </label>
+              </div>
+            </div>
+            <div class="form-section">
+              <p class="form-section-kicker">Local e serviço</p>
+              <div class="form-grid">
+                <label>
+                  Local (Retiro)
+                  <input id="receiptLocation" name="receiptLocation" placeholder="Ex.: Retiro Norte" required />
+                </label>
+                <label>
+                  Tipo de trabalho executado
+                  <input id="receiptWorkType" name="receiptWorkType" placeholder="Ex.: terraplenagem" required />
+                </label>
+              </div>
+            </div>
+            <div class="form-section">
+              <fieldset class="group-fieldset group-fieldset-flush">
+                <legend>Lubrificação (troca de óleo e/ou filtro)</legend>
+                <label class="checkbox-line">
+                  <input type="checkbox" name="lubeActions" value="preventiva" /> Preventiva
+                </label>
+                <label class="checkbox-line">
+                  <input type="checkbox" name="lubeActions" value="corretiva" /> Corretiva
+                </label>
+                <label class="checkbox-line">
+                  <input type="checkbox" name="lubeActions" value="completar_nivel" /> Completar nível
+                </label>
+              </fieldset>
+            </div>
+            <div class="form-section">
+              <p class="form-section-kicker">Óleo e filtro (opcional)</p>
+              <div class="form-grid">
+                <label>
+                  Tipo de óleo — linha 1
+                  <input id="lubeOilType1" name="lubeOilType1" placeholder="Ex.: 15W40 API CI-4" />
+                </label>
+                <label>
+                  Tipo de óleo — linha 2
+                  <input id="lubeOilType2" name="lubeOilType2" placeholder="Opcional — segundo produto" />
+                </label>
+                <label>
+                  Tipo de filtro — linha 1
+                  <input id="lubeFilterType1" name="lubeFilterType1" placeholder="Ex.: Filtro de óleo X123" />
+                </label>
+                <label>
+                  Tipo de filtro — linha 2
+                  <input id="lubeFilterType2" name="lubeFilterType2" placeholder="Opcional — segundo filtro" />
+                </label>
+              </div>
+            </div>
+            <label id="lube-observation-wrap" class="lube-observation-block hidden">
+              Observação (obrigatória para corretiva/completar nível)
+              <textarea id="lubeObservation" name="lubeObservation" rows="3" placeholder="Descreva o motivo"></textarea>
+            </label>
+            <button type="submit">Registrar abastecimento no comboio</button>
+          </form>
+        </section>
 
+        <section id="devolucao-section" class="card hidden">
+          <h2 id="devolucao-heading">Comboio — Devolução ao Posto</h2>
+          <p class="subtitle">Registrar retorno de combustível do comboio para o tanque do posto (Diesel S-500).</p>
+          <form id="devolucao-form" class="form-stack">
+            <div class="form-section">
+              <p class="form-section-kicker">Quando e volume</p>
+              <div class="form-grid">
+                <label>
+                  Data e hora
+                  <input id="devolucaoDateTime" name="devolucaoDateTime" type="datetime-local" required />
+                </label>
+                <label>
+                  Litros a devolver
+                  <input id="devolucaoLiters" name="devolucaoLiters" type="number" step="0.1" min="0.1" required />
+                </label>
+              </div>
+            </div>
+            <div class="form-section">
+              <p class="form-section-kicker">Responsável</p>
+              <div class="form-grid">
+                <label class="field-span-full">
+                  Operador / responsável
+                  <input id="devolucaoOperator" name="devolucaoOperator" placeholder="Nome do comboista" required />
+                </label>
+                <label class="field-span-full">
+                  Observação (opcional)
+                  <textarea id="devolucaoObs" name="devolucaoObs" rows="2" placeholder="Ex.: ajuste régua, sobra de turno"></textarea>
+                </label>
+              </div>
+            </div>
+            <button type="submit" id="devolucao-submit-btn">Registrar devolução ao posto</button>
+          </form>
+        </section>
+
+        <section id="recent-comboio-section" class="card">
+          <h2>Últimos 10 serviços (comboio)</h2>
+          <div class="recent-table" role="table" aria-label="Últimos serviços no comboio">
+            <div class="recent-row recent-head" role="row">
+              <span role="columnheader">Ordem</span>
+              <span role="columnheader">Placa/Frota</span>
+              <span role="columnheader">Combustível</span>
+              <span role="columnheader">Quantidade</span>
+            </div>
+            <ul id="recent-comboio-list" class="recent-body"></ul>
+          </div>
+        </section>
+      </div>
+
+      <div id="trailing-config" class="trailing-anchor">
+        <section class="card">
+          <h2>Configuração de combustíveis</h2>
+          <form id="fuel-settings-form" class="inline-form">
+            <input id="new-fuel-option" name="newFuelOption" placeholder="Adicionar novo tipo de combustível" maxlength="60" />
+            <button type="submit" disabled>Adicionar (bloqueado)</button>
+          </form>
+          <p class="subtitle">Somente leitura. Alterações de configuração ficam com conciliação administrativa.</p>
+          <ul id="fuel-options-list" class="fuel-options-list"></ul>
+        </section>
+      </div>
+
+      <div id="trailing-informe" class="trailing-anchor">
+        <section class="card informe-card">
+          <h2>Registros e alterações</h2>
+          <p class="subtitle informe-text">
+            Os lançamentos feitos neste aplicativo são definitivos na tela. Qualquer correção ou exclusão
+            é feita somente pela gestão, via banco de dados (conciliação). Não há lista editável aqui.
+          </p>
+        </section>
+      </div>
     </div>
+  </main>
 
-    <!-- CONFIG / INFORME -->
-    <div id="trailing-config" class="trailing-anchor">
-      <section class="card">
-        <h2>Configuração de combustíveis</h2>
-        <form id="fuel-settings-form" class="inline-form">
-          <input id="new-fuel-option" name="newFuelOption" placeholder="Adicionar novo tipo de combustível" maxlength="60" />
-          <button type="submit" disabled>Adicionar (bloqueado)</button>
-        </form>
-        <p class="subtitle">Somente leitura. Alterações de configuração ficam com conciliação administrativa.</p>
-        <ul id="fuel-options-list" class="fuel-options-list"></ul>
-      </section>
-    </div>
-
-    <div id="trailing-informe" class="trailing-anchor">
-      <section class="card informe-card">
-        <h2>Registros e alterações</h2>
-        <p class="subtitle informe-text">
-          Os lançamentos feitos neste aplicativo são definitivos na tela. Qualquer correção ou exclusão
-          é feita somente pela gestão, via banco de dados (conciliação). Não há lista editável aqui.
-        </p>
-      </section>
-    </div>
-  </div>
-
-  <script src="./config.js?v=28"></script>
-  <script src="./app.js?v=28"></script>
+  <script src="./config.js?v=30"></script>
+  <script src="./app.js?v=30"></script>
 </body>
 </html>
