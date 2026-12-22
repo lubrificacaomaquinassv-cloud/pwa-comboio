@@ -42,7 +42,8 @@ body {
   width: 42px;
   height: 42px;
   border-radius: 10px;
-  object-fit: contain;
+  object-fit: cover;
+  background: #0a1628;
 }
 
 .subtitle {
@@ -543,7 +544,8 @@ button:disabled {
   border-radius: 12px;
   border: 2px solid #c9a227;
   background: #0a1628;
-  padding: 4px;
+  padding: 3px;
+  object-fit: cover;
 }
 .login-error {
   margin: 12px 0 0;
