@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Reenviar lançamentos comboio → Supabase</title>
+    <style>
+      body { font-family: system-ui, sans-serif; max-width: 820px; margin: 24px auto; padding: 0 16px; line-height: 1.5; color: #122; }
+      .box { background: #f6f8fa; border: 1px solid #d0d7de; padding: 12px 14px; border-radius: 8px; margin: 12px 0; }
+      pre { background: #f4f4f4; padding: 12px; overflow: auto; font-size: 12px; max-height: 280px; }
+      textarea { width: 100%; min-height: 140px; font-family: ui-monospace, monospace; font-size: 12px; box-sizing: border-box; }
+      button { margin: 8px 8px 8px 0; padding: 10px 16px; cursor: pointer; }
+      .ok { color: #0a7; }
+      .err { color: #c33; }
+    </style>
+    <script src="./config.js?v=30"></script>
+  </head>
+  <body>
+    <h1>Reenviar lançamentos do PWA comboio</h1>
+    <div class="box">
+      Abra esta página no mesmo navegador do app. Depois:
+      <br />
+      <button type="button" id="btn-scan">1. Ler fila local</button>
+      <button type="button" id="btn-send">2. Enviar ao Supabase</button>
+    </div>
+    <div class="box">
+      <label for="paste-json">Ou cole o JSON da fila:</label>
+      <textarea id="paste-json" placeholder='[{"id":"...","type":"recebimento","payload":{...}}]'></textarea>
+      <br />
+      <button type="button" id="btn-paste">Usar texto colado</button>
+    </div>
+    <div id="out"></div>
+    <script>
+      const PENDING_KEY = "comboio-pending-sync-events";
+      const SB_URL = (window.SUPABASE_URL || "").replace(/\/$/, "");
+      const SB_KEY = window.SUPABASE_ANON_KEY || "";
+      const MARK = "PWA comboio carga";
+      let queue = [];
+
+      function log(html) {
+        document.getElementById("out").insertAdjacentHTML("beforeend", html + "<br>");
+      }
+      function clearLog() {
+        document.getElementById("out").innerHTML = "";
+      }
+      async function sbGet(path) {
+        const res = await fetch(SB_URL + "/rest/v1/" + path, {
+          headers: { apikey: SB_KEY, Authorization: "Bearer " + SB_KEY },
+        });
+        if (!res.ok) throw new Error(await res.text());
+        return res.json();
+      }
+      async function sbPost(table, row) {
+        const res = await fetch(SB_URL + "/rest/v1/" + table, {
+          method: "POST",
+          headers: {
+            "Content-Type": "application/json",
+            apikey: SB_KEY,
+            Authorization: "Bearer " + SB_KEY,
+            Prefer: "return=minimal",
+          },
+          body: JSON.stringify(row),
+        });
+        if (!res.ok && res.status !== 201 && res.status !== 409) throw new Error(await res.text());
+      }
+      function litersClose(a, b) {
+        return Math.abs(Number(a) - Number(b)) <= 1;
+      }
+      async function cargaJaRegistrada(payload) {
+        const data = String(payload.data || String(payload.dateTimeLocal || payload.createdAt || "").slice(0, 10));
+        const liters = Number(payload.liters);
+        if (!data || !Number.isFinite(liters) || liters <= 0) return false;
+        const rows = await sbGet(
+          "combustivel_transferencia?select=quantidade_l,observacao&data=eq." +
+            encodeURIComponent(data) +
+            "&origem=eq.POSTO&destino=eq.COMBOIO&limit=50"
+        );
+        const marker = payload.id ? "app:" + payload.id : "";
+        return rows.some((row) => {
+          const obs = String(row.observacao || "");
+          if (marker && obs.indexOf(marker) !== -1) return true;
+          return litersClose(row.quantidade_l, liters);
+        });
+      }
+      async function sendRecebimento(p) {
+        await sbPost("comboio_v2", {
+          id: p.id,
+          order_number: p.orderNumber,
+          vehicle: p.vehicle,
+          operator: p.operatorDriver,
+          fuel_type: p.fuelType,
+          liters: Number(p.liters),
+          location: p.location,
+          work_type: p.workType,
+          lubrication_actions: (p.lubrication && p.lubrication.actions) || [],
+          lubrication_oil_1: (p.lubrication && p.lubrication.oilLine1) || null,
+          lubrication_oil_2: (p.lubrication && p.lubrication.oilLine2) || null,
+          lubrication_filter_1: (p.lubrication && p.lubrication.filterLine1) || null,
+          lubrication_filter_2: (p.lubrication && p.lubrication.filterLine2) || null,
+          lubrication_observation: (p.lubrication && p.lubrication.observation) || null,
+          created_at: p.createdAt,
+          source: "comboio",
+        });
+      }
+      async function sendCarga(p) {
+        if (await cargaJaRegistrada(p)) return;
+        const createdAt = p.createdAt || new Date().toISOString();
+        const obs = [];
+        if (p.operator) obs.push("Responsável: " + p.operator);
+        if (p.remanescenteL != null && p.remanescenteL !== "") obs.push("Régua antes: " + p.remanescenteL + " L");
+        if (p.observacao) obs.push(p.observacao);
+        obs.push(MARK);
+        if (p.id) obs.push("app:" + p.id);
+        await sbPost("combustivel_transferencia", {
+          data: String(p.data || String(createdAt).slice(0, 10)),
+          combustivel: "DIESEL S-500 ADITIVADO",
+          origem: "POSTO",
+          destino: "COMBOIO",
+          quantidade_l: Number(p.liters),
+          saldo_remanescente_l: p.remanescenteL != null && p.remanescenteL !== "" ? Number(p.remanescenteL) : null,
+          observacao: obs.join(" | "),
+          created_at: createdAt,
+        });
+      }
+      async function sendDevolucao(p) {
+        const createdAt = p.createdAt || new Date().toISOString();
+        const data = String(p.data || String(createdAt).slice(0, 10));
+        const marker = p.id ? "app:" + p.id : "";
+        if (marker) {
+          const rows = await sbGet(
+            "combustivel_transferencia?select=observacao&data=eq." +
+              encodeURIComponent(data) +
+              "&origem=eq.COMBOIO&destino=eq.POSTO&limit=50"
+          );
+          if (rows.some((row) => String(row.observacao || "").indexOf(marker) !== -1)) return;
+        }
+        const obs = [];
+        if (p.operator) obs.push("Responsável: " + p.operator);
+        if (p.observacao) obs.push(p.observacao);
+        obs.push("Devolução comboio → posto (PWA comboio)");
+        if (p.id) obs.push("app:" + p.id);
+        await sbPost("combustivel_transferencia", {
+          data: data,
+          combustivel: "DIESEL S-500 ADITIVADO",
+          origem: "COMBOIO",
+          destino: "POSTO",
+          quantidade_l: Number(p.liters),
+          saldo_remanescente_l: null,
+          observacao: obs.join(" | "),
+          created_at: createdAt,
+        });
+      }
+
+      document.getElementById("btn-scan").onclick = function () {
+        clearLog();
+        try {
+          queue = JSON.parse(localStorage.getItem(PENDING_KEY) || "[]");
+        } catch (e) {
+          queue = [];
+        }
+        log("Fila local: " + queue.length + " item(ns).");
+        log("<pre>" + JSON.stringify(queue, null, 2) + "</pre>");
+      };
+      document.getElementById("btn-paste").onclick = function () {
+        clearLog();
+        try {
+          const parsed = JSON.parse(document.getElementById("paste-json").value || "[]");
+          queue = Array.isArray(parsed) ? parsed : [];
+          log("JSON colado: " + queue.length + " item(ns).");
+        } catch (e) {
+          log('<span class="err">JSON inválido.</span>');
+        }
+      };
+      document.getElementById("btn-send").onclick = async function () {
+        clearLog();
+        if (!SB_URL || !SB_KEY) {
+          log('<span class="err">Supabase não configurado.</span>');
+          return;
+        }
+        const remaining = [];
+        for (const event of queue) {
+          try {
+            if (event.type === "recebimento") await sendRecebimento(event.payload || {});
+            else if (event.type === "carga_posto_comboio") await sendCarga(event.payload || {});
+            else if (event.type === "devolucao_comboio_posto") await sendDevolucao(event.payload || {});
+            else remaining.push(event);
+            log('<span class="ok">Enviado: ' + (event.type || "?") + "</span>");
+          } catch (err) {
+            remaining.push(event);
+            log('<span class="err">Falhou ' + (event.type || "?") + ": " + String(err.message || err) + "</span>");
+          }
+        }
+        localStorage.setItem(PENDING_KEY, JSON.stringify(remaining));
+        queue = remaining;
+        log("Restantes na fila: " + remaining.length);
+      };
+    </script>
+  </body>
+</html>
