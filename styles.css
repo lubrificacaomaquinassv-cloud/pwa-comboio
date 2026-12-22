@@ -6,6 +6,7 @@
   --primary: #0d4f8b;
   --danger: #b42318;
   --muted: #607080;
+  --border: #d4dee9;
 }
 
 * {
@@ -472,27 +473,38 @@ button:disabled {
   }
 }
 
-/* ===== NOVAS REGRAS - LOGIN COMBOIO + TOGGLE + DEVOLUÇÃO ===== */
+/* ===== LOGIN COMBOIO + TOGGLE ===== */
 
-/* Login screen */
-#login-screen { max-width: 360px; margin: 0 auto; }
+#login-screen { max-width: 420px; margin: 48px auto 0; }
 #login-screen .form-section label { display: flex; flex-direction: column; gap: 6px; margin-bottom: 12px; }
-#login-screen input[type="text"], #login-screen input[type="password"] { padding: 12px; border: 1px solid var(--border); border-radius: 8px; background: var(--bg3); color: var(--text); font-size: 16px; }
-#login-screen input:focus { outline: none; border-color: var(--green); }
+#login-screen input[type="text"],
+#login-screen input[type="password"] {
+  padding: 12px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: #fff;
+  color: var(--fg);
+  font-size: 16px;
+}
+#login-screen input:focus { outline: none; border-color: var(--primary); }
 #login-btn { width: 100%; padding: 14px; font-size: 16px; font-weight: 600; }
 
-/* Toggle modes */
 .mode-switch { display: flex; gap: 8px; flex-wrap: wrap; }
-.mode-btn { flex: 1; min-width: 140px; padding: 10px 16px; border: 2px solid var(--border); background: var(--bg3); color: var(--text); border-radius: 8px; font-weight: 600; cursor: pointer; transition: all 0.2s; }
-.mode-btn.active { background: var(--green); border-color: var(--green); color: #fff; }
-.mode-btn:not(.active):hover { background: var(--bg2); border-color: var(--green); }
+.mode-btn {
+  flex: 1;
+  min-width: 140px;
+  padding: 10px 16px;
+  border: 2px solid var(--border);
+  background: #dbe8f5;
+  color: #0d2e4e;
+  border-radius: 8px;
+  font-weight: 600;
+  cursor: pointer;
+}
+.mode-btn.active { background: var(--primary); border-color: var(--primary); color: #fff; }
+.mode-btn:not(.active):hover { border-color: var(--primary); }
 
-/* Devolução badge na tabela */
-.recent-item-4 .recent-cell span[style*="background:#c0392b"] { font-size: 9px; padding: 1px 6px; border-radius: 4px; }
-
-/* Logout button */
-#btn-logout { background: transparent; border: 1px solid var(--border); color: var(--text2); }
-#btn-logout:hover { background: var(--bg3); border-color: var(--red); color: var(--red); }
+#btn-logout { background: #eef3f8; color: var(--fg); }
 
 /* Hidden utility (garantir) */
 .hidden { display: none !important; }
@@ -515,6 +527,42 @@ button:disabled {
 .area-banner-text { display: flex; flex-direction: column; }
 .area-banner-kicker { font-size: 11px; color: var(--muted); text-transform: uppercase; }
 .area-label { margin: 2px 0 0; font-weight: 600; }
+
+/* Login padronizado */
+.login-screen {
+  max-width: 420px;
+  margin: 48px auto 0;
+  text-align: left;
+}
+.login-brand {
+  margin-bottom: 8px;
+}
+.login-logo {
+  width: 64px;
+  height: 64px;
+  border-radius: 12px;
+  border: 2px solid #c9a227;
+  background: #0a1628;
+  padding: 4px;
+}
+.login-error {
+  margin: 12px 0 0;
+  color: var(--danger);
+  font-size: 14px;
+  text-align: center;
+}
+.mode-card { margin-bottom: 0; }
+.badge-carga,
+.badge-devol {
+  display: inline-block;
+  padding: 1px 6px;
+  border-radius: 4px;
+  font-size: 9px;
+  color: #fff;
+  margin-left: 4px;
+}
+.badge-carga { background: #0d4f8b; }
+.badge-devol { background: #c0392b; }
 
 /* Gate screen (login) */
 .gate-screen { text-align: center; }
